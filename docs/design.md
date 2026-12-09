@@ -235,9 +235,16 @@ friction 0.8 unless stated, 60 Hz.
 
 ### 10.3 What is recorded
 
-From the reference, through its public interface or a fixed-camera screen capture (whichever the
-observer can do): per frame, the world positions of head, pelvis, hands and feet; plus the
-observer's notes. For every run we extract the same **metrics** from both engines:
+Every run is captured twice, on both engines (DECISIONS #9):
+
+- **Replay output** (the numbers): the run is recorded as a replay, played back, and dumped per
+  frame into our neutral position format: world positions and orientations of head, pelvis, hands
+  and feet. For our engine the replay is Continuum's checkpoint plus command log.
+- **Screencast** (the picture): a fixed-camera screen recording of the same run, for the owner's
+  side-by-side review and notes.
+
+Before the first capture round, one run is checked by eye against its own screencast, so the dump
+and the picture agree. From the replay output we extract the same **metrics** for both engines:
 
 - **outcome class**: recovered in place / recovered after steps / fell / grabbed and held;
 - number of steps, step lengths and directions; time to recover or to ground contact;
@@ -264,15 +271,15 @@ gives each scenario a pass/fail mark next to the numbers.
 
 ### 10.5 Where the recordings live
 
-- Raw recordings and videos come from running a program fed with the game's data, so they are
+- Replays, their dumps and screencasts come from running a program fed with the game's data, so they are
   **not committed to this repository**; they stay in the owner's private storage, with a manifest
   (scenario ID, date, reference version, SHA-256 of each file).
 - The repository holds the scenario specs, our metric extractor, the acceptance ranges (`TOL-*`,
   our numbers) and our own golden hashes (tier A, Continuum #25), which are what CI checks on every
   change.
-- The capture tool that drives the reference lives outside this repository and outside the pragma
-  workspace (it would have to follow the reference's licence), and never links into our crates. It
-  writes only the neutral metric/position files described above.
+- The capture tool that plays the reference's replays back and dumps them lives outside this
+  repository and outside the pragma workspace (it would have to follow the reference's licence), and
+  never links into our crates. It writes only the neutral position files described above.
 - A comparison log (date, scenario, reference version, our commit, verdict) is appended for every
   capture round, as evidence of the process.
 
