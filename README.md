@@ -2,26 +2,36 @@
 
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-**pragma.plugins-characters** is a pure-Rust active-characters plugin for Continuum, the pragma
-physics engine: ragdolls driven by muscles and behaviours, simulated in the same world as everything
+**pragma.plugins-characters** is a pure-Rust active-characters plugin for the pragma engine, working
+in a pair with Continuum (physics) and the other pragma components: ragdolls driven by muscles and behaviours, simulated in the same world as everything
 else.
 
 ## Place in the pragma ecosystem
 
-This repository is a **plugin** of [Continuum](https://github.com/razedproduction/pragma.component-physics), the physics engine of the pragma ecosystem.
-Plugin support (finding, loading, versions, enabling per project) belongs to the pragma asset
-component. The plugin uses **only Continuum's public API**: its
-[physics services](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/plugin-services.md) and extension points. It adds no physics
-solver of its own, since every solver lives in the engine (Continuum DECISIONS #53). What it needs
-and does not find there is requested from Continuum as a generic service.
+This plugin is part of the **pragma engine**, not an extension of a single component. It works in a
+pair with Continuum, the physics engine, and alongside the other pragma components. It uses their
+public APIs and owns the domain logic that belongs to none of them; none of them depends on it.
+Every integration point is agreed with that component's own design. Physics needs are requested
+from Continuum as generic services ([plugin services](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/plugin-services.md), PS-*). It adds no physics solver of its
+own (Continuum DECISIONS #53). Other needs go to the component concerned. Plugin support (finding,
+loading, versions, enabling per project) belongs to the pragma asset component.
 
-| Component | What it is |
+| Component | What the plugin uses it for |
 |---|---|
-| [pragma.core](https://github.com/razedproduction/pragma.core) | Threads, jobs, the frame graph, async tasks |
-| [Continuum — pragma.component-physics](https://github.com/razedproduction/pragma.component-physics) | The physics engine; provides the services this plugin uses |
-| [pragma.component-assets](https://github.com/razedproduction/pragma.component-assets) | Assets; hosts plugin support (loading, versions) |
-| [pragma.plugins-vehicles](https://github.com/razedproduction/pragma.plugins-vehicles) | Vehicles plugin |
-| [pragma.plugins-characters](https://github.com/razedproduction/pragma.plugins-characters) | Active characters plugin |
+| [Continuum — pragma.component-physics](https://github.com/razedproduction/pragma.component-physics) | Physics: the body as a multibody, muscles as implicit PD motors, contacts per link, casts, fields, the in-step stage for sensors and controllers (services PS-*, §12) |
+| [pragma.core](https://github.com/razedproduction/pragma.core) | Runs as tasks of the core's pool and frame graph; no own threads |
+| [pragma.component-ecs](https://github.com/razedproduction/pragma.component-ecs) | A character is an entity; its profile, tone, active behaviours and requests are components (§6) |
+| [pragma.component-assets](https://github.com/razedproduction/pragma.component-assets) | Plugin loading; `CharacterProfile` and `ReactionProfile` assets, skeleton import with the rig check (§2, §11 R9) |
+| [pragma.component-animation](https://github.com/razedproduction/pragma.component-animation) | Pose tracking of clips, takeover from animation without a snap, get-up clip selection and blend back (§6) |
+| [pragma.component-runtime](https://github.com/razedproduction/pragma.component-runtime) | Transform hierarchy; mapping between skeleton bones and body links |
+| [pragma.component-renderer](https://github.com/razedproduction/pragma.component-renderer) | The skinned mesh follows the simulated pose; debug drawing of balance (centre of mass, support polygon) |
+| [pragma.component-audio](https://github.com/razedproduction/pragma.component-audio) | Body impacts per part and material, falls, grabs, as typed events (§1 Output) |
+| [pragma.component-ai](https://github.com/razedproduction/pragma.component-ai) | Gameplay and AI send behaviour requests (stagger, brace, protect head) and read the character's events |
+| [pragma.component-editor](https://github.com/razedproduction/pragma.component-editor) | Playroom for tuning, rig check, the scenario runner with its screencast (§10) |
+| [pragma.plugins-vehicles](https://github.com/razedproduction/pragma.plugins-vehicles) | Vehicle impacts, occupants and riders |
+| [pragma.component-math](https://github.com/razedproduction/pragma.component-math) | Public math types |
+
+Full details: [design](docs/design.md), section "Working with the pragma components".
 
 ## Status
 
@@ -44,7 +54,7 @@ vehicles, and get up.
 - **Reference.** Behaviour is compared with delirium-physics on our own scenarios. Its code is never
   read, and the aim is to do better ([design §0, §10, §11](docs/design.md)).
 
-## What it asks from Continuum
+## What it asks from Continuum (physics)
 
 - An in-step stage, so muscles act in the same step.
 - Multibodies with Jacobians and momentum.
