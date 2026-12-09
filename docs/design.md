@@ -2,8 +2,8 @@
 
 Status: **design**, moved here from Continuum (pragma.component-physics) on 2026-12-09
 (Continuum DECISIONS #51). Implementation follows the [roadmap](roadmap.md). Decisions:
-[DECISIONS.md](../DECISIONS.md). Physics comes from Continuum through its
-[plugin services](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/plugin-services.md) (PS-1 … PS-16, §12).
+[DECISIONS.md](../DECISIONS.md). It is a plugin of the pragma engine that works in a pair with Continuum (physics, through its
+[plugin services](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/plugin-services.md), §12) and with the other pragma components (§13).
 
 References: "#N" is a decision of this plugin; "Continuum #N" is a decision of the physics engine.
 
@@ -179,8 +179,8 @@ Per character, per step, from the engine (no queries into gameplay):
 ## 8. Crate and dependencies
 
 `pragma_characters` (this repository): a plugin, loaded through the pragma asset component's plugin
-support. It depends only on Continuum's public API (`pragma_physics_framework` and the engine
-crates) and registers an in-step stage (sensors and controllers), a `PhysicsFrame` section,
+support. It uses only public APIs: Continuum's (`pragma_physics_framework` and the engine crates)
+and those of the other pragma components (§13). With Continuum it registers an in-step stage (sensors and controllers), a `PhysicsFrame` section,
 checkpoint state and asset validators. Fields for water, fire, blasts and wind come through PS-14;
 there is no GPU code. Not to be confused with Continuum's kinematic character controller
 (`control`), which moves a capsule through the level for gameplay; this plugin simulates the body.
@@ -333,3 +333,34 @@ example app on the pragma engine, not part of this crate.
 
 A missing or insufficient service is requested from Continuum as a generic service, never as
 character code in the engine (Continuum #52).
+
+## 13. Working with the pragma components
+
+This plugin is part of the **pragma engine**, not an extension of a single component. It works in a
+pair with Continuum, the physics engine, and alongside the other pragma components. It uses their
+public APIs and owns the domain logic that belongs to none of them; none of them depends on it.
+Every integration point is agreed with that component's own design. Physics needs are requested
+from Continuum as generic services ([plugin services](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/plugin-services.md), PS-*). It adds no physics solver of its
+own (Continuum DECISIONS #53). Other needs go to the component concerned. Plugin support (finding,
+loading, versions, enabling per project) belongs to the pragma asset component.
+
+| Component | What the plugin uses it for |
+|---|---|
+| [Continuum — pragma.component-physics](https://github.com/razedproduction/pragma.component-physics) | Physics: the body as a multibody, muscles as implicit PD motors, contacts per link, casts, fields, the in-step stage for sensors and controllers (services PS-*, §12) |
+| [pragma.core](https://github.com/razedproduction/pragma.core) | Runs as tasks of the core's pool and frame graph; no own threads |
+| [pragma.component-ecs](https://github.com/razedproduction/pragma.component-ecs) | A character is an entity; its profile, tone, active behaviours and requests are components (§6) |
+| [pragma.component-assets](https://github.com/razedproduction/pragma.component-assets) | Plugin loading; `CharacterProfile` and `ReactionProfile` assets, skeleton import with the rig check (§2, §11 R9) |
+| [pragma.component-animation](https://github.com/razedproduction/pragma.component-animation) | Pose tracking of clips, takeover from animation without a snap, get-up clip selection and blend back (§6) |
+| [pragma.component-runtime](https://github.com/razedproduction/pragma.component-runtime) | Transform hierarchy; mapping between skeleton bones and body links |
+| [pragma.component-renderer](https://github.com/razedproduction/pragma.component-renderer) | The skinned mesh follows the simulated pose; debug drawing of balance (centre of mass, support polygon) |
+| [pragma.component-audio](https://github.com/razedproduction/pragma.component-audio) | Body impacts per part and material, falls, grabs, as typed events (§1 Output) |
+| [pragma.component-ai](https://github.com/razedproduction/pragma.component-ai) | Gameplay and AI send behaviour requests (stagger, brace, protect head) and read the character's events |
+| [pragma.component-editor](https://github.com/razedproduction/pragma.component-editor) | Playroom for tuning, rig check, the scenario runner with its screencast (§10) |
+| [pragma.plugins-vehicles](https://github.com/razedproduction/pragma.plugins-vehicles) | Vehicle impacts, occupants and riders |
+| [pragma.component-math](https://github.com/razedproduction/pragma.component-math) | Public math types |
+
+Order inside a frame: input and AI requests are read before the physics tick. The plugin's in-step
+stage runs inside Continuum's step. Animation, audio, renderer and UI read the plugin's events and
+state after the tick, through frame-graph resources, never during the step. Interfaces to
+components that have no code yet are traits in this plugin (as `PoseSource`/`PoseSink` for
+animation), replaced by the component's own API once it ships.
