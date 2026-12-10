@@ -9,6 +9,8 @@ All notable changes are documented here. The format follows
 
 - Public name **Soma** (Greek σῶμα, "body"); the physics engine is now named Physis
   (formerly Continuum) (DECISIONS #10).
+- The approach is named **Somatic Motion**: motion produced by the simulated body, not played
+  back (README, DECISIONS #11).
 
 ### Added
 

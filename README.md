@@ -2,9 +2,11 @@
 
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-**Soma** (repository `pragma.plugins-characters`) is a pure-Rust active-characters plugin for the pragma engine, working
-in a pair with Physis (physics) and the other pragma components: ragdolls driven by muscles and behaviours, simulated in the same world as everything
-else.
+**Soma** (repository `pragma.plugins-characters`) is a pure-Rust active-characters plugin for the
+pragma engine, built on **Somatic Motion**: bodies that move by their own muscles, balance and
+react, instead of playing back animation. It works in a pair with Physis (physics) and the other
+pragma components: ragdolls driven by muscles and behaviours, simulated in the same world as
+everything else.
 
 ## Place in the pragma ecosystem
 
@@ -42,7 +44,9 @@ Physis 1.1.0.
 
 ## Design at a glance
 
-Characters are held up by **their own muscles**, not by animation. They balance, stagger and
+**Somatic Motion** (Greek σῶμα, "body"; DECISIONS #11) is the name of the approach: motion is
+produced by the simulated body itself, not by clips. Characters are held up by **their own
+muscles**, not by animation. They balance, stagger and
 step, catch their fall, brace, grab ledges and hang, roll down stairs, react to shots, blasts and
 vehicles, and get up.
 
