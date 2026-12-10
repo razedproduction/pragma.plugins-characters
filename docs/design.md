@@ -35,6 +35,21 @@ falls on its own, and reacts to pushes, shots, vehicles and falls.
   "NaturalMotion", "GTA" or "delirium" in our API, docs for users or marketing). Not legal advice;
   for a commercial release a lawyer should look at §10–§11 and the comparison log.
 
+**Roles and the second reference** (#12, 2026-12-10). The owner's framing: in the pragma engine,
+**Soma is the dynamic behaviour of bodies** — the role Euphoria plays next to morpheme in
+NaturalMotion's products — and **pragma.component-animation is the animation system** — the role of
+morpheme: networks, state machines, blend trees, IK, retargeting, motion matching, procedural
+animation. Soma's behaviours run as **nodes of the animation network** (§6), so a game authors
+animation and physical behaviour in one place.
+
+The bar is therefore also **Euphoria as it behaves in released games** (GTA IV and V, Red Dead
+Redemption, Max Payne 3 and others): recorded as a black box on our scenarios (§10), from the owner's
+own copies, compared by the metrics of §10.4, with the same rules as for delirium-physics above.
+**Never used, read or summarised:** NaturalMotion's source code or SDKs in any form, including leaked,
+decompiled or "fixed" copies published by third parties, and binaries of their tools. Learning from
+them would make this design derivative of someone else's trade secrets, whatever we wrote ourselves;
+our design comes from §9, from black-box observation and from our own engine.
+
 ## 1. Capabilities
 
 | Group | Capability | Notes |
@@ -147,9 +162,15 @@ Per character, per step, from the engine (no queries into gameplay):
 
 - **Ragdoll ↔ animation blending** in both directions: drive physics from the animation pose
   (powered ragdoll), hand control to physics on a hit, and on **get up** pick the get-up clip whose
-  first pose best matches the ragdoll's pose, align it, and blend back. The interface to
-  pragma.component-animation is a trait (`PoseSource`, `PoseSink`) in this plugin, so it does
-  not depend on the animation crate (that repository has no code yet).
+  first pose best matches the ragdoll's pose, align it, and blend back.
+- **Behaviours as nodes of the animation network** (#12). pragma.component-animation evaluates
+  networks of nodes (its architecture §9); Soma registers its behaviours (balance, stagger, catch
+  fall, brace, grab, get up, pose tracking with gains) as **extension nodes**: a node takes the
+  animated pose from its inputs as the target, runs the behaviour on the simulated body and outputs
+  the simulated pose, with weights and body-part masks like any other node. State machines of the
+  network switch between animated and physical states; transitions blend both ways. The animation
+  component defines the extension node API and never depends on Soma. Until that API ships, the
+  interface is a trait in this plugin (`PoseSource`, `PoseSink`), replaced by the node API later.
 - **Messages API** (typed, not strings): `world.characters().send(id, Behaviour::Stagger {
   push, .. })`; gameplay events (shot, explosion via S6, vehicle contact) are converted to messages by
   default rules the game can override.
@@ -350,7 +371,7 @@ loading, versions, enabling per project) belongs to the pragma asset component.
 | [pragma.core](https://github.com/razedproduction/pragma.core) | Runs as tasks of the core's pool and frame graph; no own threads |
 | [pragma.component-ecs](https://github.com/razedproduction/pragma.component-ecs) | A character is an entity; its profile, tone, active behaviours and requests are components (§6) |
 | [pragma.component-assets](https://github.com/razedproduction/pragma.component-assets) | Plugin loading; `CharacterProfile` and `ReactionProfile` assets, skeleton import with the rig check (§2, §11 R9) |
-| [pragma.component-animation](https://github.com/razedproduction/pragma.component-animation) | Pose tracking of clips, takeover from animation without a snap, get-up clip selection and blend back (§6) |
+| [pragma.component-animation](https://github.com/razedproduction/pragma.component-animation) | The animation system: Soma's behaviours are extension nodes of its networks; pose tracking of clips, takeover from animation without a snap, get-up clip selection and blend back (§6, #12) |
 | [pragma.component-runtime](https://github.com/razedproduction/pragma.component-runtime) | Transform hierarchy; mapping between skeleton bones and body links |
 | [pragma.component-renderer](https://github.com/razedproduction/pragma.component-renderer) | The skinned mesh follows the simulated pose; debug drawing of balance (centre of mass, support polygon) |
 | [pragma.component-audio](https://github.com/razedproduction/pragma.component-audio) | Body impacts per part and material, falls, grabs, as typed events (§1 Output) |
@@ -363,4 +384,4 @@ Order inside a frame: input and AI requests are read before the physics tick. Th
 stage runs inside Physis's step. Animation, audio, renderer and UI read the plugin's events and
 state after the tick, through frame-graph resources, never during the step. Interfaces to
 components that have no code yet are traits in this plugin (as `PoseSource`/`PoseSink` for
-animation), replaced by the component's own API once it ships.
+animation, replaced by its extension node API, #12), replaced by the component's own API once it ships.

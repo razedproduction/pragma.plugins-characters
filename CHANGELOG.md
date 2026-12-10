@@ -11,6 +11,10 @@ All notable changes are documented here. The format follows
   (formerly Continuum) (DECISIONS #10).
 - The approach is named **Somatic Motion**: motion produced by the simulated body, not played
   back (README, DECISIONS #11).
+- Roles: Soma is the dynamic behaviour of bodies, pragma.component-animation the animation system;
+  behaviours become extension nodes of the animation network; released games as a second black-box
+  behaviour reference; proprietary SDK sources (including leaked copies) are never used
+  (DECISIONS #12).
 
 ### Added
 

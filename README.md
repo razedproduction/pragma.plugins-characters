@@ -10,6 +10,12 @@ everything else.
 
 ## Place in the pragma ecosystem
 
+Soma is the **dynamic behaviour of bodies**; the animation system (networks, state machines, blend
+trees, IK, retargeting, motion matching) is
+[pragma.component-animation](https://github.com/razedproduction/pragma.component-animation). Soma's
+behaviours run as nodes of its animation networks, so animation and physical behaviour are authored
+in one place (DECISIONS #12).
+
 This plugin is part of the **pragma engine**, not an extension of a single component. It works in a
 pair with Physis, the physics engine, and alongside the other pragma components. It uses their
 public APIs and owns the domain logic that belongs to none of them; none of them depends on it.
