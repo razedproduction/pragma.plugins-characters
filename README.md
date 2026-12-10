@@ -11,7 +11,7 @@ everything else.
 ## Place in the pragma ecosystem
 
 Soma is the **dynamic behaviour of bodies**; the animation system (networks, state machines, blend
-trees, IK, retargeting, motion matching) is
+trees, IK, retargeting, motion matching) is **Choreia**,
 [pragma.component-animation](https://github.com/razedproduction/pragma.component-animation). Soma's
 behaviours run as nodes of its animation networks, so animation and physical behaviour are authored
 in one place (DECISIONS #12).
