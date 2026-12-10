@@ -1,11 +1,11 @@
 # Characters plugin: design
 
-Status: **design**, moved here from Continuum (pragma.component-physics) on 2026-12-09
-(Continuum DECISIONS #51). Implementation follows the [roadmap](roadmap.md). Decisions:
-[DECISIONS.md](../DECISIONS.md). It is a plugin of the pragma engine that works in a pair with Continuum (physics, through its
+Status: **design**, moved here from Physis (pragma.component-physics) on 2026-12-09
+(Physis DECISIONS #51). Implementation follows the [roadmap](roadmap.md). Decisions:
+[DECISIONS.md](../DECISIONS.md). It is a plugin of the pragma engine that works in a pair with Physis (physics, through its
 [plugin services](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/plugin-services.md), §12) and with the other pragma components (§13).
 
-References: "#N" is a decision of this plugin; "Continuum #N" is a decision of the physics engine.
+References: "#N" is a decision of this plugin; "Physis #N" is a decision of the physics engine.
 
 ## 0. Goal and the reference
 
@@ -57,7 +57,7 @@ falls on its own, and reacts to pushes, shots, vehicles and falls.
 | | **Powered ragdoll following animation**: walk/run clips tracked by muscles, so collisions push back | pose tracking |
 | Gameplay | Drag a character by a body part, tie them with ropes, throw them; NPCs fighting back as physical bodies | through the same API |
 | Held and moved | Being yanked by a point, dragged by a rope, carried, hanging by the arms, tackled, pulled from a car | external constraints + protective behaviours |
-| Body state | Injury per limb, loss of strength, severed limbs, dead/limp, breathing, aiming and firing while partly ragdolled, crawling | tone, joint breaking (Continuum, PS-9), split masks |
+| Body state | Injury per limb, loss of strength, severed limbs, dead/limp, breathing, aiming and firing while partly ragdolled, crawling | tone, joint breaking (Physis, PS-9), split masks |
 | Environment | Floating and swimming (S7 hydro), burning (S9), thrown by blasts (S6), pushed by wind (S3), crushed by objects | through the solver fields and force accumulator, not special messages |
 | Crowds | Many characters touching each other and the world, with collisions switched per state | same world, same solver |
 | Output | Events: balance lost, stepping, falling, landed, grabbed, released, hit body part, injury magnitude | to gameplay and audio (N9/N11 style) |
@@ -67,7 +67,7 @@ falls on its own, and reacts to pushes, shots, vehicles and falls.
 - **A multibody** (reduced coordinates) of 15–21 links per humanoid: pelvis, 3 spine, neck, head,
   2× (clavicle, upper arm, forearm, hand), 2× (thigh, shin, foot, optional toes). Reduced
   coordinates keep chains exact at the high mass ratios of a body (hands vs torso) and give cheap
-  joint-space control; Continuum's multibodies already support armature, limits, motors and dry
+  joint-space control; Physis's multibodies already support armature, limits, motors and dry
   friction per joint.
 - **Joints:** ball (hips, shoulders, spine) with swing-twist limits (cone + twist); hinge (knees,
   elbows); universal (wrists, ankles). Limits are soft (compliant) to avoid jerks at the boundary.
@@ -95,7 +95,7 @@ Per character, per step, from the engine (no queries into gameplay):
 
 - Every actuated joint has a **joint motor with a stable (implicit) PD law**: target orientation,
   target velocity, stiffness, damping, maximum torque. Implicit PD (Tan, Liu & Turk 2011) stays
-  stable at the high gains a standing body needs at 60 Hz; Continuum's motor model already solves
+  stable at the high gains a standing body needs at 60 Hz; Physis's motor model already solves
   motors inside the constraint solver, which is that kind of implicit formulation.
 - **Muscle tone** per body region (legs, spine, arms, neck): scales stiffness and maximum torque, so
   "strong", "weak", "relaxed", "unconscious" and "dead" are one parameter; injuries lower it locally.
@@ -121,7 +121,7 @@ Per character, per step, from the engine (no queries into gameplay):
  │ look-at · protective reach · procedural patterns │
  └────────────────────────┬─────────────────────────┘
                           ▼  joint targets, gains, max torques, virtual forces
-                 multibody motors in Continuum's solver
+                 multibody motors in Physis's solver
 ```
 
 - **Behaviours** are small state machines (`Behaviour` trait: `start(params)`, `update(sensors) ->
@@ -153,24 +153,24 @@ Per character, per step, from the engine (no queries into gameplay):
 - **Messages API** (typed, not strings): `world.characters().send(id, Behaviour::Stagger {
   push, .. })`; gameplay events (shot, explosion via S6, vehicle contact) are converted to messages by
   default rules the game can override.
-- **ECS:** the character is a set of components through the ECS bridge (Continuum #6).
+- **ECS:** the character is a set of components through the ECS bridge (Physis #6).
 
 ## 7. Performance and determinism
 
-- Cost per character per step: one multibody of ~20 links (solved inside Continuum's solver, in the
+- Cost per character per step: one multibody of ~20 links (solved inside Physis's solver, in the
   same island as what it touches), a handful of shape casts, and the behaviour update. Target: **50
   fully active characters within 2 ms per 60 Hz step** on one worker of the reference machine,
   behaviours in parallel across characters through the executor. To be confirmed by the C1 bench.
 - **LOD:** full active ragdoll near the camera; passive ragdoll (muscles on a fixed relaxed pose)
   further; animation only far away or off-screen; a character that has settled sleeps. In `Strict` and
   `SameMachine` worlds the distances are measured from points of interest set by the game and
-  replicated, not from each peer's camera (Continuum #37, #46; PS-15).
-- **Determinism tier A** (Continuum #25): behaviours are deterministic functions of the sensors;
+  replicated, not from each peer's camera (Physis #37, #46; PS-15).
+- **Determinism tier A** (Physis #25): behaviours are deterministic functions of the sensors;
   noise comes from a seeded per-character generator; so a replay or a network rollback reproduces
   every stumble.
-- **Faults** (Continuum #36; extension isolation, Continuum #52): a behaviour that panics or makes its character diverge drops that
+- **Faults** (Physis #36; extension isolation, Physis #52): a behaviour that panics or makes its character diverge drops that
   character to a passive ragdoll, then to sleep, and is reported; the other characters and the
-  world are unaffected (Continuum [fault-tolerance.md](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/fault-tolerance.md) §3.7).
+  world are unaffected (Physis [fault-tolerance.md](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/fault-tolerance.md) §3.7).
 - Optional later: **learned controllers** (DeepMimic, Peng et al. 2018; AMP, Peng et al. 2021) as a
   behaviour type running a small policy network on the CPU. Trained by the game's team on its own
   motion data; no network or dataset ships with the engine (data licences, cf. motion-capture
@@ -179,16 +179,16 @@ Per character, per step, from the engine (no queries into gameplay):
 ## 8. Crate and dependencies
 
 `pragma_characters` (this repository): a plugin, loaded through the pragma asset component's plugin
-support. It uses only public APIs: Continuum's (`pragma_physics_framework` and the engine crates)
-and those of the other pragma components (§13). With Continuum it registers an in-step stage (sensors and controllers), a `PhysicsFrame` section,
+support. It uses only public APIs: Physis's (`pragma_physics_framework` and the engine crates)
+and those of the other pragma components (§13). With Physis it registers an in-step stage (sensors and controllers), a `PhysicsFrame` section,
 checkpoint state and asset validators. Fields for water, fire, blasts and wind come through PS-14;
-there is no GPU code. Not to be confused with Continuum's kinematic character controller
+there is no GPU code. Not to be confused with Physis's kinematic character controller
 (`control`), which moves a capsule through the level for gameplay; this plugin simulates the body.
 3D first. A 2D version for side-scrollers, with the same behaviours on a planar body, comes later
-(Continuum #30).
+(Physis #30).
 
 The physics it needs is listed in §12; per-step motor changes, soft swing-twist limits, breakable
-grips, per-link contacts and casts that exclude the character's own links are Continuum services,
+grips, per-link contacts and casts that exclude the character's own links are Physis services,
 not code of this plugin.
 
 ## 9. Sources (public research)
@@ -239,7 +239,7 @@ Every run is captured twice, on both engines (DECISIONS #9):
 
 - **Replay output** (the numbers): the run is recorded as a replay, played back, and dumped per
   frame into our neutral position format: world positions and orientations of head, pelvis, hands
-  and feet. For our engine the replay is Continuum's checkpoint plus command log.
+  and feet. For our engine the replay is Physis's checkpoint plus command log.
 - **Screencast** (the picture): a fixed-camera screen recording of the same run, for the owner's
   side-by-side review and notes.
 
@@ -275,7 +275,7 @@ gives each scenario a pass/fail mark next to the numbers.
   **not committed to this repository**; they stay in the owner's private storage, with a manifest
   (scenario ID, date, reference version, SHA-256 of each file).
 - The repository holds the scenario specs, our metric extractor, the acceptance ranges (`TOL-*`,
-  our numbers) and our own golden hashes (tier A, Continuum #25), which are what CI checks on every
+  our numbers) and our own golden hashes (tier A, Physis #25), which are what CI checks on every
   change.
 - The capture tool that plays the reference's replays back and dumps them lives outside this
   repository and outside the pragma workspace (it would have to follow the reference's licence), and
@@ -296,13 +296,13 @@ words. Right: our decision. Every row is a requirement of C1–C3.
 | R4 | **Stringly-typed messages** with named parameters; unknown or unused parameters are accepted and only counted | Typos are silent; tools need a run-time table | **Typed** behaviour requests (Rust enums/structs), checked at compile time; a reflection table only for editors and scripting |
 | R5 | Behaviours writing the same muscles **fight**; the caller must stop all, then start the next | Fragile composition | **Arbitration** by body-part masks and priorities with blending over a few frames (§5); the layer refuses or queues conflicting requests and reports it |
 | R6 | A push alone produces **no reaction**; the caller must also send the matching reaction | Every game reimplements hit-to-reaction glue | A **reflex layer**: contacts, impulses and field forces raise default reactions (flinch, stagger, catch fall, brace) by rules the game can override or switch off |
-| R7 | Events as a **list of named strings** cleared every step | Easy to miss, stringly typed | Typed events in a `PhysicsFrame` section (Continuum #9, #52), with body part, magnitude and tick |
+| R7 | Events as a **list of named strings** cleared every step | Easy to miss, stringly typed | Typed events in a `PhysicsFrame` section (Physis #9, #52), with body part, magnitude and tick |
 | R8 | **Get-up**: a learned network that the documentation itself calls a failed experiment; in practice the game's get-up clips | No reliable physical get-up | Pose-matched clip selection + muscle tracking of the clip with a balance assist (C3); learned controllers only as an optional behaviour type (§7) |
 | R9 | **Host integration pain points** documented at length: bone mapping by name guessing, bind-pose vs animated pose mix-ups, inverted quaternions, helper bones on parts, snap on takeover, mesh off the body after root moves, jitter from stepping at 60 Hz under a faster frame rate | Most integration bugs are in the glue, not the physics | Tooling as part of C1: skeleton import with explicit mapping and a **rig check** (mirror, limits, rest pose), **takeover without snap** (start from the animated pose and velocity), root handling and interpolation by the fixed-step accumulator (architecture §3.3), blend back on hand-over. In the pragma engine this glue is ours, not the game's |
 | R10 | Joint **armature** is what keeps short and heavy bodies standing; host engines without it cannot run the reference's drives | Drives are tied to its own integrator | Armature is native in our multibodies; the same drives work on every body we simulate |
 | R11 | Water, fire, blasts are **special messages** (a buoyancy behaviour with a surface point, a burning flag, a blast task) | Not consistent with the rest of the world | Real fields: S7 buoyancy and drag on every link, S9 heat, S6 blast pressure, S3 wind; behaviours only add the *reaction* (swim, flail, cover) |
-| R12 | Severing a limb is a dedicated call | | Joint breaking in Continuum (`StructuralEvent::JointBroken`), the multibody splits; injuries and bleeding are tone changes |
-| R13 | Crowds stepped in parallel, the same result on any thread count | A good property | Same: tier A determinism (Continuum #25) through the pragma_core executor |
+| R12 | Severing a limb is a dedicated call | | Joint breaking in Physis (`StructuralEvent::JointBroken`), the multibody splits; injuries and bleeding are tone changes |
+| R13 | Crowds stepped in parallel, the same result on any thread count | A good property | Same: tier A determinism (Physis #25) through the pragma_core executor |
 | R14 | Tuning sets per weapon class, per-character strength, per-behaviour overrides | Useful knobs | Same knobs, as typed assets (`ReactionProfile`, `CharacterProfile`), our own values |
 | R15 | No performance numbers in the docs | | Measured budget (§7) with a bench gate; LOD from active to passive to animated |
 
@@ -311,7 +311,7 @@ controllers with body-part masks; a central balancer that hands over to falling 
 vs running behaviours; a takeover from animation and a hand-back; a playroom for tuning — for us an
 example app on the pragma engine, not part of this crate.
 
-## 12. What this plugin asks from Continuum
+## 12. What this plugin asks from Physis
 
 | Service | Used for |
 |---|---|
@@ -331,22 +331,22 @@ example app on the pragma engine, not part of this crate.
 | PS-15 points of interest | LOD in `Strict` and `SameMachine` worlds |
 | PS-16 step context | seeded per-character noise, substep index |
 
-A missing or insufficient service is requested from Continuum as a generic service, never as
-character code in the engine (Continuum #52).
+A missing or insufficient service is requested from Physis as a generic service, never as
+character code in the engine (Physis #52).
 
 ## 13. Working with the pragma components
 
 This plugin is part of the **pragma engine**, not an extension of a single component. It works in a
-pair with Continuum, the physics engine, and alongside the other pragma components. It uses their
+pair with Physis, the physics engine, and alongside the other pragma components. It uses their
 public APIs and owns the domain logic that belongs to none of them; none of them depends on it.
 Every integration point is agreed with that component's own design. Physics needs are requested
-from Continuum as generic services ([plugin services](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/plugin-services.md), PS-*). It adds no physics solver of its
-own (Continuum DECISIONS #53). Other needs go to the component concerned. Plugin support (finding,
+from Physis as generic services ([plugin services](https://github.com/razedproduction/pragma.component-physics/blob/master/docs/plugin-services.md), PS-*). It adds no physics solver of its
+own (Physis DECISIONS #53). Other needs go to the component concerned. Plugin support (finding,
 loading, versions, enabling per project) belongs to the pragma asset component.
 
 | Component | What the plugin uses it for |
 |---|---|
-| [Continuum — pragma.component-physics](https://github.com/razedproduction/pragma.component-physics) | Physics: the body as a multibody, muscles as implicit PD motors, contacts per link, casts, fields, the in-step stage for sensors and controllers (services PS-*, §12) |
+| [Physis — pragma.component-physics](https://github.com/razedproduction/pragma.component-physics) | Physics: the body as a multibody, muscles as implicit PD motors, contacts per link, casts, fields, the in-step stage for sensors and controllers (services PS-*, §12) |
 | [pragma.core](https://github.com/razedproduction/pragma.core) | Runs as tasks of the core's pool and frame graph; no own threads |
 | [pragma.component-ecs](https://github.com/razedproduction/pragma.component-ecs) | A character is an entity; its profile, tone, active behaviours and requests are components (§6) |
 | [pragma.component-assets](https://github.com/razedproduction/pragma.component-assets) | Plugin loading; `CharacterProfile` and `ReactionProfile` assets, skeleton import with the rig check (§2, §11 R9) |
@@ -360,7 +360,7 @@ loading, versions, enabling per project) belongs to the pragma asset component.
 | [pragma.component-math](https://github.com/razedproduction/pragma.component-math) | Public math types |
 
 Order inside a frame: input and AI requests are read before the physics tick. The plugin's in-step
-stage runs inside Continuum's step. Animation, audio, renderer and UI read the plugin's events and
+stage runs inside Physis's step. Animation, audio, renderer and UI read the plugin's events and
 state after the tick, through frame-graph resources, never during the step. Interfaces to
 components that have no code yet are traits in this plugin (as `PoseSource`/`PoseSink` for
 animation), replaced by the component's own API once it ships.

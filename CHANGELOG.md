@@ -5,9 +5,14 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Public name **Soma** (Greek σῶμα, "body"); the physics engine is now named Physis
+  (formerly Continuum) (DECISIONS #10).
+
 ### Added
 
-- Design moved from Continuum (pragma.component-physics, commit `342bec4`, Continuum DECISIONS #51):
-  `docs/design.md`, `docs/roadmap.md`, `DECISIONS.md` (#1–#9; #2–#6 carried from Continuum #31–#35).
-- The physics services this plugin asks from Continuum (design §12).
+- Design moved from Physis (pragma.component-physics, commit `342bec4`, Physis DECISIONS #51):
+  `docs/design.md`, `docs/roadmap.md`, `DECISIONS.md` (#1–#9; #2–#6 carried from Physis #31–#35).
+- The physics services this plugin asks from Physis (design §12).
 - README, CONTRIBUTING, Apache-2.0 LICENSE.
