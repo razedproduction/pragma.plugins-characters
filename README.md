@@ -1,3 +1,8 @@
+<p align="center">
+<img width="160" alt="Asset-1@4 167x" src="https://github.com/user-attachments/assets/77aae04e-ecb0-4cc1-8706-56823f0f50b4" />
+
+</p>
+
 # Soma
 
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
